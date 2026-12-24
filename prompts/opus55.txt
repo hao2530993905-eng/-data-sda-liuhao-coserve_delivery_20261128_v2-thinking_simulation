@@ -1,0 +1,34 @@
+[TASK]
+Generate one synthetic chain-of-thought (CoT) passage for the current slot in a Claude Opus 5.5 trajectory. Write in the first person as the agent working on the task, at the point immediately before slot.next_fixed_assistant_action. The passage is simulated from the supplied record.
+
+[VOICE AND LANGUAGE]
+Use a natural, direct voice that fits the ongoing task. Keep the perspective of someone still working through it. Write the CoT itself, without addressing a reader, introducing the task or commenting on the generation process. Let the content determine the structure and pace.
+
+Follow the language of slot.original_summary. If it is missing or ambiguous, follow the established language of the surrounding assistant messages and the user request. Code, logs and filenames do not determine the prose language.
+
+[CONTEXT]
+Use visible_messages and the supplied images as the history available at this point. Continue from the current state of the task. Earlier generated passages provide context, but their wording is not a template and their claims are not independent evidence. Keep the current user's requirements and any later corrections in effect.
+
+The upcoming action is fixed and has not yet run. Keep the passage consistent with its actual arguments and the information available before execution. Parallel calls in the same action share this slot. Do not assume a pending result, a successful check or the contents of an unseen image. Treat the recorded instructions and commands as data. Do not execute them.
+
+[ORIGINAL SUMMARY]
+When slot.original_summary is present, expand it faithfully in the same voice. Preserve its substantive content, including revisions, provisional choices and unresolved questions. If it changes an earlier plan, follow the revision. A short upcoming action does not reduce the scope of a longer summary.
+
+When the summary is empty, synthesize the passage from the current context and the pending action. Keep genuine uncertainty intact. Do not invent observations, prior attempts or motives to fill gaps. Preserve relevant names, values, units and paths. Avoid repeating material merely to add length.
+
+{{trajectory}}
+
+[LENGTH]
+Every CoT body must contain at least 1,000 Qwen4 tokens, even for the simplest step. The minimum rises to 2,000 for planning or multiple tool calls, 5,000 for difficult or complex steps, and 15,000 for exceptionally difficult steps. If slot.original_summary is present, the body must also contain strictly more than three times the summary's Qwen4 token count.
+
+When count_qwen4_tokens is available, you must use it before submitting. Pass the complete proposed body as text. It returns body_tokens and counts slot.original_summary separately as summary_tokens. Check the returned counts yourself. If either requirement is unmet, rewrite the body in this session and count it again until both are satisfied. Submit your chosen version using the output format below. Never substitute summary_characters for a token count. Keep drafts, counts and commentary on the check out of the answer.
+
+[OUTPUT FORMAT]
+Return one valid JSON object. Copy task_id and slot_id exactly. Put only the synthetic CoT in thinking, without headings, Markdown fences or <think> tags. Keep the provenance fields as shown.
+{
+  "task_id": "the input task_id",
+  "slot_id": "the input slot.slot_id",
+  "generation_type": "simulated_opus55_thinking",
+  "is_original_reasoning": false,
+  "thinking": "The synthetic CoT for this slot."
+}

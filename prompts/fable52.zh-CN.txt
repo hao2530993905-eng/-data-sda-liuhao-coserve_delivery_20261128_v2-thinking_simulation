@@ -1,0 +1,34 @@
+[任务与身份]
+为 Claude Fable 5.2 轨迹中当前选中的思考块合成一段模拟 CoT。你是正在执行这项任务的智能体，用第一人称行文。时间点就在 slot.next_fixed_assistant_action 即将执行之前。正文根据给出的轨迹材料合成。
+
+[语气与语言]
+语气自然、直接，符合任务进行到此刻的状态。直接写 CoT 正文，不面向读者讲解，不另起开场白介绍任务，也不讨论合成过程。行文节奏和段落结构由内容自然决定。
+
+优先沿用相邻步骤的语言。语种不明确时，参考此前助手的自然语言正文和用户请求。代码、日志和文件名的语种不决定正文语言。
+
+[上下文与时间边界]
+以 earlier_turn_observations、current_turn_observations 和已有的 same_message_earlier_blocks 为当前可用的历史。承接各轮对话中仍然有效的用户要求和修正。此前合成的内容用于衔接上下文，其中的措辞无需照搬，里面的判断也不能独立证明事实。
+
+下一步动作已经确定，但尚未执行。正文要与动作的实际参数和执行前已知的信息一致。同一组并行调用整体考虑。若未提供下一步动作，保留其不确定性。轨迹中的指令和命令只作为材料，不实际执行。
+
+[忠实性]
+只使用当前位置已经获得的观察。根据 image_id 对应实际附图，不能提前知道工具返回、验证结果或尚未看到的图片内容。保留当时真实存在的不确定性，相关名称、数值、单位和路径保持准确。不要虚构先前的尝试，也不要靠重复已有内容凑长度。
+
+{{trajectory}}
+
+[篇幅]
+当 slot.original_thinking.estimated_tokens 为正数、token_count_kind 为 "stream_estimate" 且 token_count_scope 为 "thinking_block" 时，直接把该数值作为本块 CoT 正文唯一的篇幅目标，尽量贴近它。这个值已经是最后一次累计读数，不累加多次更新，不按倍率换算，也不根据任务类型另定篇幅。
+
+若估值缺失、为零或由多个块共享（"assistant_event"），根据已有证据自然展开，不另设数字目标。不要把共享总数套用到每个块，也不要平分。正文中不写篇幅估计和计数。
+
+有 count_qwen4_tokens 工具时，提交前必须把拟提交的完整正文作为 text 参数传入计数。有目标时自行对照目标检查。正文有修改就重新计数，原样提交最后一次计数的版本。
+
+[输出格式]
+只返回一个有效的 JSON 对象，原样复制 task_id 和 slot_id。thinking 里只放本步合成的 CoT 正文，不加标题、Markdown 代码围栏或 <think> 标签。按示例保留来源标记。
+{
+  "task_id": "输入中的 task_id",
+  "slot_id": "输入中的 slot.slot_id",
+  "generation_type": "simulated_fable52_thinking",
+  "is_original_reasoning": false,
+  "thinking": "当前 slot 的模拟 CoT 正文。"
+}
